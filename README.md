@@ -2,7 +2,7 @@
 
 **Intelligence. Security. Absolute Control.**
 
-FRIDAY is a responsive, browser-only prototype for defensive security triage and learning. It includes a black-and-gold security dashboard, local alert workflow, heuristic text/URL/log review, browser voice features, a learning area, report export, and incident-response guidance.
+FRIDAY is a responsive, browser-only personal assistant prototype for defensive security, learning, investigation, and guidance. It preserves the existing black-and-gold interface while clearly separating local demo behavior from future backend integrations.
 
 ## Run locally
 
@@ -24,10 +24,14 @@ No build step, package installation, backend, or API key is required.
 - Use browser speech recognition and speech synthesis where supported and permitted.
 - Export a text report and an incident-response plan.
 - Save optional preferences and conversation history in browser storage.
+- Display Lusaka-time awareness and dynamic greeting periods.
+- Use an isolated `AI_SERVICE` adapter that currently runs local demo logic and is ready for a future secure backend endpoint.
 
 ## Important limitations
 
 This is a **demo, not a production security product**. All dashboard events, assets, metrics, and network relationships are illustrative. The assistant uses built-in local responses; no AI model, SIEM, threat-intelligence feed, endpoint agent, authentication provider, or live monitoring integration is connected. The URL and log checks are limited heuristics, not malware scanning, reputation lookups, vulnerability scanning, or confirmed detections.
+
+Conversation memory is browser-local storage only. It is not cloud memory and does not synchronize across devices.
 
 Production use would require a secure backend, authentication and role-based authorization, server-side secret management, validated data-source integrations, audit logging, encrypted transport and storage, and a reviewed incident-response workflow. Never paste passwords, access tokens, or sensitive personal information into the demo. Only assess systems you own or are explicitly authorized to manage.
 

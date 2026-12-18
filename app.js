@@ -8,6 +8,28 @@
     settings: "friday.settings",
   };
 
+  // UI-facing service boundary. The endpoint is intentionally unset so this
+  // static site never claims a real model connection or exposes credentials.
+  const AI_SERVICE = {
+    endpoint: null,
+    async send(messages) {
+      if (!this.endpoint) {
+        await new Promise((resolve) => window.setTimeout(resolve, 420));
+        const prompt = messages[messages.length - 1]?.content || "";
+        return { text: localAssistantAnswer(prompt), source: "local-demo" };
+      }
+      const response = await fetch(this.endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages }),
+      });
+      if (!response.ok) throw new Error(`AI service returned ${response.status}`);
+      const data = await response.json();
+      if (!data?.text) throw new Error("The AI service returned an invalid response.");
+      return { text: String(data.text), source: "ai-backend" };
+    },
+  };
+
   const alerts = [
     { id: "evt-1042", title: "Repeated sign-in failures", category: "Identity", severity: "high", asset: "analyst@example.test", detected: "09:42:18", when: "12 min ago", status: "new", explanation: "Multiple failed sign-in attempts followed by a successful login from a new location in this sample event.", action: "Verify the sign-in with the account owner. If unexpected, reset credentials from a trusted device, revoke active sessions, and enable MFA." },
     { id: "evt-1038", title: "Suspicious email reported", category: "Phishing", severity: "high", asset: "Inbox · sample", detected: "09:18:04", when: "36 min ago", status: "investigating", explanation: "A sample email uses urgent language and an account verification link. No message or link was fetched.", action: "Do not follow the link or enter credentials. Report it through your mail provider, then verify the request through a known, separate channel." },
@@ -71,6 +93,10 @@
   let speaking = false;
   let monitoring = false;
   let savedMessages = [];
+  let conversationHistory = [];
+  let chatPending = false;
+  let chatGeneration = 0;
+  let sampleStreamTimer = null;
 
   function readStored(key, fallback) {
     try {
@@ -95,6 +121,30 @@
     return String(value).replace(/[&<>"']/g, (char) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
     })[char]);
+  }
+
+  function resetChatBusyState() {
+    chatGeneration += 1;
+    chatPending = false;
+    $("#chatForm .send-button").disabled = false;
+    $("#chatForm .send-button").removeAttribute("aria-busy");
+    $("#chatStatus").textContent = "";
+    $("#chatConnectionStatus").textContent =
+      AI_SERVICE.endpoint ? "AI BACKEND · NOT VERIFIED" : "LOCAL DEMO · NO AI PROVIDER";
+  }
+
+  function updateLusakaGreeting() {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Africa/Lusaka",
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date());
+    const hour = Number(parts.find((part) => part.type === "hour")?.value || 0);
+    let greeting = "Good night";
+    if (hour >= 5 && hour <= 11) greeting = "Good morning";
+    else if (hour >= 12 && hour <= 16) greeting = "Good afternoon";
+    else if (hour >= 17 && hour <= 20) greeting = "Good evening";
+    $("#greetingHeading").innerHTML = `${greeting}, <em>Analyst.</em>`;
   }
 
   function showToast(message) {
@@ -155,6 +205,7 @@
     const open = alerts.filter((alert) => stateFor(alert) !== "resolved").length;
     $("#openAlertsMetric").textContent = String(open).padStart(2, "0");
     $("#alertCount").textContent = String(open).padStart(2, "0");
+    if ($("#reportAlertCount")) $("#reportAlertCount").textContent = String(open);
     const navCount = $('.nav-item[data-page="threats"] .nav-count');
     if (navCount) navCount.textContent = String(open);
   }
@@ -252,20 +303,67 @@
     return "I’m the local FRIDAY demo assistant, not a connected AI model. I can explain the sample alerts, give defensive security guidance, help inspect text or URLs locally, and guide you through the learning modules. No external systems or AI provider are connected.";
   }
 
-  function submitPrompt(value) {
+  async function submitPrompt(value) {
     const prompt = value.trim();
-    if (!prompt) return;
+    const input = $("#chatInput");
+    const sendButton = $("#chatForm .send-button");
+    if (!prompt) {
+      input.setAttribute("aria-invalid", "true");
+      $("#chatStatus").textContent = "Enter a message before sending.";
+      input.focus();
+      return;
+    }
+    if (chatPending) {
+      showToast("FRIDAY is already preparing a response.");
+      return;
+    }
+    const generation = chatGeneration;
+    input.removeAttribute("aria-invalid");
+    chatPending = true;
+    sendButton.disabled = true;
+    sendButton.setAttribute("aria-busy", "true");
+    $("#chatStatus").textContent = "Preparing a response…";
+    $("#chatConnectionStatus").textContent = "LOCAL DEMO · PROCESSING";
     renderChatMessage("user", prompt);
-    $("#chatInput").value = "";
-    $("#voiceState").textContent = "THINKING";
-    $("#voiceVisual").classList.add("active");
-    window.setTimeout(() => {
-      const answer = localAssistantAnswer(prompt);
-      renderChatMessage("assistant", answer);
+    conversationHistory.push({ role: "user", content: prompt });
+    input.value = "";
+
+    try {
+      const response = await AI_SERVICE.send(conversationHistory);
+      if (generation !== chatGeneration) return;
+      renderChatMessage("assistant", response.text);
+      conversationHistory.push({ role: "assistant", content: response.text });
+      $("#chatStatus").textContent =
+        response.source === "local-demo"
+          ? "Response generated locally by FRIDAY demo logic."
+          : "Response received from the connected AI backend.";
+      $("#chatConnectionStatus").textContent =
+        response.source === "local-demo"
+          ? "LOCAL DEMO · NO AI PROVIDER"
+          : "AI BACKEND · CONNECTED";
       $("#voiceState").textContent = speaking ? "SPEAKING" : "VOICE STANDBY";
-      if ($("#voiceSetting").checked) speak(answer);
+      if ($("#voiceSetting").checked) speak(response.text);
       else $("#voiceVisual").classList.remove("active");
-    }, 420);
+    } catch (error) {
+      if (generation !== chatGeneration) return;
+      const message = "FRIDAY could not reach the AI service. Please try again. No response was generated.";
+      renderChatMessage("assistant", message);
+      $("#chatStatus").textContent = "Error: AI service unavailable.";
+      $("#chatConnectionStatus").textContent = "AI BACKEND · UNAVAILABLE";
+      $("#voiceState").textContent = "VOICE STANDBY";
+      $("#voiceVisual").classList.remove("active");
+      showToast("AI service error. The local demo service is unavailable.");
+      console.error("FRIDAY chat error:", error);
+    } finally {
+      if (generation === chatGeneration) {
+        chatPending = false;
+        sendButton.disabled = false;
+        sendButton.removeAttribute("aria-busy");
+        window.setTimeout(() => {
+          if (!chatPending) $("#chatStatus").textContent = "";
+        }, 3200);
+      }
+    }
   }
 
   function speak(text) {
@@ -551,6 +649,10 @@
     if (settings.voice) $("#voiceSelect").value = settings.voice;
     document.body.classList.toggle("reduced-motion", Boolean(settings.reducedMotion));
     savedMessages = settings.memory ? readStored(STORE.messages, []) : [];
+    conversationHistory = savedMessages.map((item) => ({
+      role: item.role,
+      content: item.text,
+    }));
     if (settings.memory && savedMessages.length) {
       savedMessages.forEach((item) => renderChatMessage(item.role, item.text, false));
     } else {
@@ -579,7 +681,18 @@
 
     $("#menuToggle").addEventListener("click", () => $("#sidebar").classList.toggle("open"));
     $("#profileInfo").addEventListener("click", () => showToast("Personal local demo workspace · no account authentication is configured."));
-    $("#notificationsButton").addEventListener("click", () => showToast("You have 4 illustrative sample alerts. Open Threat Detection to review them."));
+    $("#notificationsButton").addEventListener("click", () => {
+      const openCount = alerts.filter((alert) => stateFor(alert) !== "resolved").length;
+      modal({
+        kicker: "SIMULATION · NOTIFICATIONS",
+        title: "Illustrative alerts",
+        content: `<div class="modal-detail"><strong>${openCount} OPEN SAMPLE ALERT${openCount === 1 ? "" : "S"}</strong><span>These notifications come from the bundled demo dataset and browser-local status changes. No live system generated them.</span></div><div class="modal-detail"><strong>NO LIVE FEED</strong><span>No device, account, network, SIEM, or threat-intelligence service is connected.</span></div>`,
+        actions: [
+          { label: "Close", className: "button button-outline", onClick: closeModal },
+          { label: "Review demo alerts", className: "button button-gold", onClick: () => { closeModal(); navigate("threats"); } },
+        ],
+      });
+    });
     $("#modalClose").addEventListener("click", closeModal);
     $("#modalBackdrop").addEventListener("click", (event) => { if (event.target === $("#modalBackdrop")) closeModal(); });
     document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeModal(); });
@@ -596,8 +709,10 @@
     $("#voiceToggle").addEventListener("click", toggleRecognition);
     $("#voiceButton").addEventListener("click", toggleRecognition);
     $("#clearChat").addEventListener("click", () => {
+      resetChatBusyState();
       $("#chatMessages").replaceChildren();
       savedMessages = [];
+      conversationHistory = [];
       writeStored(STORE.messages, []);
       renderChatMessage("assistant", "New conversation started. I’m ready to help with defensive security questions.", true);
       showToast("Conversation cleared.");
@@ -609,8 +724,13 @@
       const settings = readStored(STORE.settings, {});
       settings.memory = enabled;
       writeStored(STORE.settings, settings);
-      if (!enabled) {
+      if (enabled) {
+        savedMessages = conversationHistory.map((item) => ({ role: item.role, text: item.content }));
+        writeStored(STORE.messages, savedMessages.slice(-30));
+      } else {
+        resetChatBusyState();
         savedMessages = [];
+        conversationHistory = [];
         try { localStorage.removeItem(STORE.messages); } catch { showToast("Could not clear saved conversation storage."); }
       }
       showToast(enabled ? "Conversation memory enabled in this browser." : "Conversation memory disabled; saved conversation cleared.");
@@ -631,13 +751,29 @@
 
     $("#monitorToggle").addEventListener("click", (event) => {
       monitoring = !monitoring;
-      event.currentTarget.textContent = monitoring ? "◉ Stop demo monitoring" : "◉ Activate demo monitoring";
+      event.currentTarget.textContent = monitoring ? "◉ Pause demo stream" : "◉ Activate demo monitoring";
       event.currentTarget.classList.toggle("button-gold", monitoring);
-      showToast(monitoring ? "Demo stream activated. Displaying sample events only." : "Demo stream paused. No real monitoring was active.");
+      if (monitoring) {
+        sampleStreamTimer = window.setInterval(() => {
+          const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          const row = document.createElement("div");
+          row.className = "stream-event";
+          row.innerHTML = `<span class="stream-time">${escapeHtml(time)}</span><i class="stream-indicator"></i><span class="stream-description">Illustrative demo heartbeat received<small>System · local simulation</small></span><span class="status-badge resolved">SAMPLE</span>`;
+          const stream = $("#monitorStream");
+          stream.prepend(row);
+          while (stream.children.length > 8) stream.lastElementChild.remove();
+        }, 4000);
+        showToast("Demo stream activated. Displaying local sample events only.");
+      } else {
+        window.clearInterval(sampleStreamTimer);
+        sampleStreamTimer = null;
+        showToast("Demo stream paused. No real monitoring was active.");
+      }
     });
     $("#runVulnReview").addEventListener("click", () => {
       showToast("Sample checklist refreshed. No software or hosts were scanned.");
       $("#runVulnReview").textContent = "✓ Sample review complete";
+      $("#vulnLastReview").textContent = "Just now";
     });
     $("#createIncidentPlan").addEventListener("click", () => {
       modal({ kicker: "INCIDENT RESPONSE · DRAFT", title: "Local response plan", content: `<p class="modal-copy">1. Record the alert and preserve evidence.<br>2. Verify affected accounts or devices through an authorized channel.<br>3. Contact your designated incident lead.<br>4. Agree on containment before making changes.<br>5. Document recovery and follow-up actions.</p><p class="tiny-note">Draft only. No notification or system action has been performed.</p>`, actions: [{ label: "Close", className: "button button-outline", onClick: closeModal }, { label: "Download plan", className: "button button-gold", onClick: () => { const blob = new Blob(["FRIDAY INCIDENT RESPONSE PLAN\\n\\nPreserve evidence.\\nVerify scope.\\nContact your incident lead.\\nConfirm authorization before containment.\\nDocument recovery.\\n"], { type: "text/plain" }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "friday-incident-response-plan.txt"; link.click(); URL.revokeObjectURL(link.href); closeModal(); showToast("Draft plan downloaded."); } }] });
@@ -653,12 +789,18 @@
     }));
 
     $("#chartRange").addEventListener("click", (event) => {
-      const ranges = ["Last 7 days", "Last 30 days", "This quarter"];
-      const index = ranges.indexOf(event.currentTarget.firstChild.textContent.trim());
-      const range = ranges[(index + 1) % ranges.length];
-      event.currentTarget.innerHTML = `${range} <span>⌄</span>`;
+      const ranges = [
+        ["Illustrative · 7d", "Last 7 days"],
+        ["Illustrative · 30d", "Last 30 days"],
+        ["Illustrative · Quarter", "This quarter"],
+      ];
+      const current = event.currentTarget.firstChild.textContent.trim();
+      const index = ranges.findIndex(([label]) => current === label);
+      const next = ranges[(index + 1) % ranges.length];
+      event.currentTarget.innerHTML = `${next[0]} <span>⌄</span>`;
+      const range = next[1];
       setChartLabels(range);
-      showToast("Chart range changed; displayed chart remains illustrative demo data.");
+      showToast("Only illustrative date labels changed; the chart dataset did not change.");
     });
     $("#saveSettings").addEventListener("click", () => {
       writeStored(STORE.settings, {
@@ -669,8 +811,13 @@
       });
       document.body.classList.toggle("reduced-motion", $("#motionSetting").checked);
       $("#memoryToggle").textContent = $("#memorySetting").checked ? "Memory on" : "Memory off";
-      if (!$("#memorySetting").checked) {
+      if ($("#memorySetting").checked) {
+        savedMessages = conversationHistory.map((item) => ({ role: item.role, text: item.content }));
+        writeStored(STORE.messages, savedMessages.slice(-30));
+      } else {
+        resetChatBusyState();
         savedMessages = [];
+        conversationHistory = [];
         try { localStorage.removeItem(STORE.messages); } catch { showToast("Could not clear saved conversation storage."); }
       }
       showToast("Preferences saved in this browser.");
@@ -682,8 +829,20 @@
 
   function init() {
     const now = new Date();
-    $("#briefingDate").textContent = now.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" }).toUpperCase();
-    $("#reportDate").textContent = now.toLocaleDateString("en", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
+    $("#briefingDate").textContent = now.toLocaleDateString("en-US", {
+      timeZone: "Africa/Lusaka",
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+    }).toUpperCase();
+    $("#reportDate").textContent = now.toLocaleDateString("en-US", {
+      timeZone: "Africa/Lusaka",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }).toUpperCase();
+    updateLusakaGreeting();
+    window.setInterval(updateLusakaGreeting, 30000);
     setChartLabels("Last 7 days");
     renderAlerts();
     renderActivity();
