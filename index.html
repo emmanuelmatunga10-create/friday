@@ -18,7 +18,7 @@
           <span class="brand-mark">F</span>
           <span><strong>FRIDAY</strong><small>SECURITY INTELLIGENCE</small></span>
         </a>
-        <div class="workspace-label">WORKSPACE <span class="live-dot"></span></div>
+        <div class="workspace-label">FRIDAY / LOCAL <span class="local-dot" aria-hidden="true"></span></div>
         <nav class="navigation" aria-label="Main navigation">
           <button class="nav-item active" data-page="home"><span class="nav-icon">⌂</span> Friday home</button>
           <button class="nav-item" data-page="assistant"><span class="nav-icon">◉</span> AI assistant</button>
@@ -35,7 +35,7 @@
           <div class="workspace-card">
             <div class="workspace-card-icon">⌁</div>
             <div><strong>Local workspace</strong><small>No integrations connected</small></div>
-            <span class="status-dot"></span>
+            <span class="local-dot" aria-hidden="true"></span>
           </div>
           <button class="nav-item settings-link" data-page="settings"><span class="nav-icon">⚙</span> Settings</button>
           <div class="profile"><div class="avatar">A</div><div><strong>Analyst</strong><small>Personal workspace</small></div><button class="icon-button" id="profileInfo" aria-label="Workspace information">···</button></div>
@@ -76,7 +76,7 @@
               <div class="chart-legend"><span><i></i> Security posture</span><span><i></i> Illustrative data</span></div>
             </article>
             <article class="panel core-panel">
-              <div class="panel-heading"><div><div class="section-kicker">YOUR AI SECURITY PARTNER</div><h2>FRIDAY is ready</h2></div><span class="ready-tag"><i></i> STANDBY</span></div>
+              <div class="panel-heading"><div><div class="section-kicker">YOUR AI SECURITY PARTNER</div><h2>FRIDAY is ready</h2></div><span class="ready-tag"><i></i> LOCAL MODE</span></div>
               <button class="core-button" id="coreLaunch" aria-label="Open FRIDAY assistant"><span class="core-orbit orbit-one"></span><span class="core-orbit orbit-two"></span><span class="core-ring"></span><span class="core-center">F</span><span class="core-spark spark-one"></span><span class="core-spark spark-two"></span></button>
               <p class="core-copy">Ask about your security, investigate a finding, or learn something new.</p>
               <button class="button button-gold assistant-launch" data-page="assistant"><span>◉</span> Talk to FRIDAY</button>
@@ -178,6 +178,7 @@
         <section class="page" id="page-settings">
           <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> CONTROL / CONNECT / PROTECT</div><h1>FRIDAY <em>settings.</em></h1><p>Manage local preferences and review integration requirements.</p></div><span class="local-tag">BROWSER-LOCAL</span></div>
           <div class="settings-grid"><article class="panel settings-panel"><div class="section-kicker">PREFERENCES</div><h2>Assistant preferences</h2><div class="setting-row"><div><strong>Voice output</strong><small>Read assistant responses aloud using your browser.</small></div><label class="switch"><input type="checkbox" id="voiceSetting" checked /><span></span></label></div><div class="setting-row"><div><strong>Voice selection</strong><small>Available voices depend on your operating system and browser.</small></div><select id="voiceSelect" class="settings-select"><option value="">System default</option></select></div><div class="setting-row"><div><strong>Remember conversation</strong><small>Save conversation in this browser only; this is not cloud memory.</small></div><label class="switch"><input type="checkbox" id="memorySetting" /><span></span></label></div><div class="setting-row"><div><strong>Reduced motion</strong><small>Reduce decorative interface animations.</small></div><label class="switch"><input type="checkbox" id="motionSetting" /><span></span></label></div><button class="button button-gold" id="saveSettings">Save preferences</button></article><article class="panel integration-panel"><div class="section-kicker">DATA SOURCES & INTEGRATIONS</div><h2>Connect your security stack.</h2><p class="muted-paragraph">Live detection and threat intelligence are not connected. Gemini requests use a Cloudflare Worker backend; its API key stays server-side.</p><div class="integration-row"><span class="integration-logo">S</span><div><strong>SIEM / event provider</strong><small>Microsoft Sentinel · Splunk · Elastic</small></div><span class="coming-soon">NOT CONNECTED</span></div><div class="integration-row"><span class="integration-logo">T</span><div><strong>Threat intelligence</strong><small>VirusTotal · URLhaus · MISP</small></div><span class="coming-soon">NOT CONNECTED</span></div><div class="integration-row"><span class="integration-logo">AI</span><div><strong>Google Gemini</strong><small>Secure Cloudflare Worker proxy</small></div><span class="coming-soon" id="aiIntegrationStatus">NOT CONFIGURED</span></div><div class="integration-row"><span class="integration-logo">ID</span><div><strong>Authentication & roles</strong><small>Production identity provider required</small></div><span class="coming-soon">NOT CONFIGURED</span></div></article></div>
+          <article class="panel backend-config-panel"><div class="section-kicker">AI CONNECTION</div><h2>Connect your Gemini backend</h2><p class="muted-paragraph">Enter the public Cloudflare Worker origin. The Gemini key must stay in the Worker secret settings and must never go here.</p><div class="backend-config-row"><label for="aiBackendUrl">Worker URL</label><input id="aiBackendUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://friday-ai-backend.your-subdomain.workers.dev" /><button class="button button-outline" id="saveAIBackend">Check &amp; save</button></div><p class="tiny-note">Status changes to connected only after a real Gemini response. Saving a URL alone does not connect the model.</p></article>
           <article class="panel privacy-panel"><div><span class="privacy-icon">◇</span><div><strong>Privacy & safety</strong><p>Analysis stays in your browser. Uploaded files are processed locally and discarded when you leave this page. FRIDAY does not contact URLs, scan hosts, or execute uploaded files.</p></div></div><button class="text-button" id="clearLocalData">Clear local data <span>→</span></button></article>
         </section>
       </main>

@@ -34,9 +34,8 @@ You need a Google AI Studio API key and a Cloudflare account with Workers enable
 
    `wrangler.toml` sets the allowed GitHub Pages origin, Gemini model, and a per-IP limit of 10 requests per minute. Never put the key in `config.js`, `app.js`, a GitHub Actions variable exposed to the page, or a committed file.
 
-4. Copy the public Worker URL shown by Wrangler (for example, `https://friday-ai-backend.<your-subdomain>.workers.dev`) into `config.js` as `apiUrl`, without a trailing slash. This URL is public and contains no secret.
-5. Commit and push the `config.js` change to `main`, then wait for the Pages deployment to complete.
-6. Open FRIDAY, send a prompt, and confirm the assistant status changes to **GOOGLE GEMINI · CONNECTED** after a successful provider response. A backend health check alone does not count as a verified model connection.
+4. Open FRIDAY → Settings, paste the public Worker origin (for example, `https://friday-ai-backend.<your-subdomain>.workers.dev`) under **Connect your Gemini backend**, and choose **Check & save**. The address is public configuration; it contains no secret. `config.js` can also be used to set a default URL for everyone visiting the site.
+5. Send a prompt and confirm the assistant status changes to **GOOGLE GEMINI · CONNECTED** after a successful provider response. A backend health check alone does not count as a verified model connection.
 
 For local development, set `ALLOWED_ORIGIN` in `wrangler.toml` to the exact local site origin (such as `http://localhost:8000`) while testing, then restore the GitHub Pages origin before deploying.
 

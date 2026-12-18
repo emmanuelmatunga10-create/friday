@@ -11,6 +11,9 @@
   const configuredApiUrl = window.FRIDAY_CONFIG?.apiUrl?.trim() || "";
   const AI_SERVICE = {
     endpoint: configuredApiUrl.replace(/\/+$/, ""),
+    setEndpoint(endpoint) {
+      this.endpoint = endpoint.replace(/\/+$/, "");
+    },
     async checkHealth() {
       if (!this.endpoint) return { configured: false };
       const response = await fetch(`${this.endpoint}/health`, {
@@ -151,6 +154,47 @@
   function setGeminiIntegrationStatus(status) {
     const element = $("#aiIntegrationStatus");
     if (element) element.textContent = status;
+  }
+
+  function backendEndpoint(value) {
+    const raw = value.trim();
+    if (!raw) return "";
+    let url;
+    try {
+      url = new URL(raw);
+    } catch {
+      throw new Error("Enter a valid HTTPS backend URL.");
+    }
+    const localHost = ["localhost", "127.0.0.1"].includes(url.hostname);
+    if ((url.protocol !== "https:" && !(localHost && url.protocol === "http:")) ||
+        url.username || url.password || url.search || url.hash || url.pathname !== "/") {
+      throw new Error("Use a backend origin such as https://your-worker.workers.dev.");
+    }
+    return url.origin;
+  }
+
+  async function checkAIBackend() {
+    if (!AI_SERVICE.endpoint) {
+      geminiVerified = false;
+      $("#chatConnectionStatus").textContent = "LOCAL DEMO · NO AI PROVIDER";
+      setGeminiIntegrationStatus("NOT CONFIGURED");
+      return;
+    }
+    geminiVerified = false;
+    $("#chatConnectionStatus").textContent = "CHECKING GEMINI BACKEND…";
+    setGeminiIntegrationStatus("CHECKING BACKEND");
+    try {
+      const health = await AI_SERVICE.checkHealth();
+      $("#chatConnectionStatus").textContent = health.modelConfigured
+        ? "BACKEND READY · MODEL NOT VERIFIED"
+        : "BACKEND READY · KEY MISSING";
+      setGeminiIntegrationStatus(health.modelConfigured
+        ? "MODEL NOT VERIFIED"
+        : "API KEY MISSING");
+    } catch {
+      $("#chatConnectionStatus").textContent = "GEMINI BACKEND · UNAVAILABLE";
+      setGeminiIntegrationStatus("BACKEND UNAVAILABLE");
+    }
   }
 
   function updateLusakaGreeting() {
@@ -678,6 +722,10 @@
     $("#memorySetting").checked = Boolean(settings.memory);
     $("#memoryToggle").textContent = settings.memory ? "Memory on" : "Memory off";
     $("#motionSetting").checked = Boolean(settings.reducedMotion);
+    $("#aiBackendUrl").value = Object.prototype.hasOwnProperty.call(settings, "aiBackendUrl")
+      ? settings.aiBackendUrl
+      : AI_SERVICE.endpoint;
+    AI_SERVICE.setEndpoint($("#aiBackendUrl").value);
     if (settings.voice) $("#voiceSelect").value = settings.voice;
     document.body.classList.toggle("reduced-motion", Boolean(settings.reducedMotion));
     savedMessages = settings.memory ? readStored(STORE.messages, []) : [];
@@ -834,13 +882,45 @@
       setChartLabels(range);
       showToast("Only illustrative date labels changed; the chart dataset did not change.");
     });
+    $("#saveAIBackend").addEventListener("click", () => {
+      let aiBackendUrl;
+      try {
+        aiBackendUrl = backendEndpoint($("#aiBackendUrl").value);
+      } catch (error) {
+        showToast(error.message);
+        $("#aiBackendUrl").focus();
+        return;
+      }
+      const settings = readStored(STORE.settings, {});
+      settings.aiBackendUrl = aiBackendUrl;
+      if (!writeStored(STORE.settings, settings)) return;
+      resetChatBusyState();
+      AI_SERVICE.setEndpoint(aiBackendUrl);
+      checkAIBackend();
+      showToast(aiBackendUrl
+        ? "Backend URL saved. Checking service configuration."
+        : "Backend URL cleared. FRIDAY will use labeled local demo guidance.");
+    });
     $("#saveSettings").addEventListener("click", () => {
-      writeStored(STORE.settings, {
+      let aiBackendUrl;
+      try {
+        aiBackendUrl = backendEndpoint($("#aiBackendUrl").value);
+      } catch (error) {
+        showToast(error.message);
+        $("#aiBackendUrl").focus();
+        return;
+      }
+      const settings = {
         voiceOutput: $("#voiceSetting").checked,
         memory: $("#memorySetting").checked,
         reducedMotion: $("#motionSetting").checked,
         voice: $("#voiceSelect").value,
-      });
+        aiBackendUrl,
+      };
+      if (!writeStored(STORE.settings, settings)) return;
+      resetChatBusyState();
+      AI_SERVICE.setEndpoint(aiBackendUrl);
+      checkAIBackend();
       document.body.classList.toggle("reduced-motion", $("#motionSetting").checked);
       $("#memoryToggle").textContent = $("#memorySetting").checked ? "Memory on" : "Memory off";
       if ($("#memorySetting").checked) {
@@ -883,23 +963,7 @@
     renderCourses();
     installEvents();
     applySettings();
-    if (AI_SERVICE.endpoint) {
-      $("#chatConnectionStatus").textContent = "CHECKING GEMINI BACKEND…";
-      setGeminiIntegrationStatus("CHECKING BACKEND");
-      AI_SERVICE.checkHealth().then((health) => {
-        $("#chatConnectionStatus").textContent = health.modelConfigured
-          ? "BACKEND READY · MODEL NOT VERIFIED"
-          : "BACKEND READY · KEY MISSING";
-        setGeminiIntegrationStatus(health.modelConfigured
-          ? "MODEL NOT VERIFIED"
-          : "API KEY MISSING");
-      }).catch(() => {
-        $("#chatConnectionStatus").textContent = "GEMINI BACKEND · UNAVAILABLE";
-        setGeminiIntegrationStatus("BACKEND UNAVAILABLE");
-      });
-    } else {
-      setGeminiIntegrationStatus("NOT CONFIGURED");
-    }
+    checkAIBackend();
     if ("speechSynthesis" in window) {
       window.speechSynthesis.addEventListener?.("voiceschanged", updateVoiceList);
       window.speechSynthesis.onvoiceschanged = updateVoiceList;
