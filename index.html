@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090a0b" />
+    <meta name="description" content="FRIDAY — defensive security intelligence, investigation, and response." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090a0b'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='42' fill='%23f0d283'%3EF%3C/text%3E%3C/svg%3E" />
+    <title>FRIDAY — Security Intelligence</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <a class="brand" href="#home" data-page="home" aria-label="FRIDAY home">
+          <span class="brand-mark">F</span>
+          <span><strong>FRIDAY</strong><small>SECURITY INTELLIGENCE</small></span>
+        </a>
+        <div class="workspace-label">WORKSPACE <span class="live-dot"></span></div>
+        <nav class="navigation" aria-label="Main navigation">
+          <button class="nav-item active" data-page="home"><span class="nav-icon">⌂</span> Friday home</button>
+          <button class="nav-item" data-page="assistant"><span class="nav-icon">◉</span> AI assistant</button>
+          <button class="nav-item" data-page="threats"><span class="nav-icon">⌁</span> Threat detection <span class="nav-count">4</span></button>
+          <button class="nav-item" data-page="monitor"><span class="nav-icon">◷</span> Security monitor</button>
+          <button class="nav-item" data-page="investigator"><span class="nav-icon">⌕</span> AI investigator</button>
+          <button class="nav-item" data-page="network"><span class="nav-icon">◎</span> Network security</button>
+          <button class="nav-item" data-page="vulnerabilities"><span class="nav-icon">⬡</span> Vulnerability scanner</button>
+          <button class="nav-item" data-page="response"><span class="nav-icon">↗</span> Incident response</button>
+          <button class="nav-item" data-page="lab"><span class="nav-icon">⌘</span> Cyber lab</button>
+          <button class="nav-item" data-page="reports"><span class="nav-icon">▤</span> Security reports</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="workspace-card">
+            <div class="workspace-card-icon">⌁</div>
+            <div><strong>Local workspace</strong><small>No integrations connected</small></div>
+            <span class="status-dot"></span>
+          </div>
+          <button class="nav-item settings-link" data-page="settings"><span class="nav-icon">⚙</span> Settings</button>
+          <div class="profile"><div class="avatar">A</div><div><strong>Analyst</strong><small>Personal workspace</small></div><button class="icon-button" id="profileInfo" aria-label="Workspace information">···</button></div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <button class="icon-button menu-button" id="menuToggle" aria-label="Open navigation">☰</button>
+          <div class="breadcrumb"><span>FRIDAY</span><i>/</i><strong id="pageCrumb">Overview</strong></div>
+          <div class="top-actions">
+            <span class="demo-pill"><span></span> DEMO DATA</span>
+            <button class="icon-button notification-button" id="notificationsButton" aria-label="View notifications">♧<b></b></button>
+            <div class="top-avatar">A</div>
+          </div>
+        </header>
+
+        <section class="page active" id="page-home">
+          <div class="page-heading">
+            <div><div class="eyebrow"><span class="eyebrow-line"></span> <span id="briefingDate"></span> <span class="muted">/ PERSONAL SECURITY BRIEFING</span></div><h1>Good morning, <em>Analyst.</em></h1><p>Your security picture, at a glance. Here’s what FRIDAY is seeing.</p></div>
+            <button class="button button-outline" id="generateReportTop"><span>↗</span> Generate report</button>
+          </div>
+          <div class="notice-bar"><span class="notice-icon">i</span><span><strong>Demo workspace</strong> &nbsp;Events and metrics are illustrative sample data. Connect a SIEM or threat-intelligence provider in Settings to use live sources.</span><button class="notice-action" data-page="settings">View integrations <span>→</span></button></div>
+
+          <div class="metric-grid">
+            <article class="metric-card"><div class="metric-top"><span>SECURITY POSTURE</span><span class="metric-icon gold">◈</span></div><div class="metric-value">72<span class="metric-denom">/100</span></div><div class="metric-foot"><span class="trend-up">↑ 4 pts</span><span>since last week</span><div class="mini-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></article>
+            <article class="metric-card"><div class="metric-top"><span>OPEN ALERTS</span><span class="metric-icon red">⌁</span></div><div class="metric-value" id="openAlertsMetric">04</div><div class="metric-foot"><span class="severity-dot high"></span><span>2 high priority</span><span class="metric-separator">·</span><span>1 new today</span></div></article>
+            <article class="metric-card"><div class="metric-top"><span>ASSETS MONITORED</span><span class="metric-icon blue">▣</span></div><div class="metric-value">08</div><div class="metric-foot"><span class="status-dot"></span><span>Local demo inventory</span><span class="metric-separator">·</span><span class="dim">No live agents</span></div></article>
+            <article class="metric-card"><div class="metric-top"><span>RISK EXPOSURE</span><span class="metric-icon orange">⌁</span></div><div class="metric-value">Moderate</div><div class="metric-foot"><span class="trend-flat">● Stable</span><span>3 items need attention</span></div></article>
+          </div>
+
+          <div class="dashboard-grid">
+            <article class="panel posture-panel">
+              <div class="panel-heading"><div><div class="section-kicker">POSTURE OVER TIME <span class="info-dot" title="Illustrative demo data">i</span></div><h2>Security health</h2></div><button class="select-button" id="chartRange">Last 7 days <span>⌄</span></button></div>
+              <div class="chart-summary"><strong>72</strong><span>+4.2% <i>↗</i></span><small>vs. previous period</small></div>
+              <div class="chart-wrap"><div class="chart-y-labels"><span>100</span><span>75</span><span>50</span><span>25</span></div><svg class="health-chart" viewBox="0 0 720 190" preserveAspectRatio="none" role="img" aria-label="Illustrative security posture chart"><defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#dfb65e" stop-opacity=".2"/><stop offset="100%" stop-color="#dfb65e" stop-opacity="0"/></linearGradient></defs><path class="chart-area" d="M0 128 C45 120 52 106 103 110 S160 132 206 103 S260 92 309 99 S362 72 411 81 S465 104 514 75 S570 60 617 71 S675 37 720 42 L720 190 L0 190 Z"/><path class="chart-line" d="M0 128 C45 120 52 106 103 110 S160 132 206 103 S260 92 309 99 S362 72 411 81 S465 104 514 75 S570 60 617 71 S675 37 720 42"/><circle cx="720" cy="42" r="5" class="chart-point"/></svg></div>
+              <div class="chart-labels"><span>OCT 18</span><span>OCT 19</span><span>OCT 20</span><span>OCT 21</span><span>OCT 22</span><span>OCT 23</span><span>OCT 24</span></div>
+              <div class="chart-legend"><span><i></i> Security posture</span><span><i></i> Illustrative data</span></div>
+            </article>
+            <article class="panel core-panel">
+              <div class="panel-heading"><div><div class="section-kicker">YOUR AI SECURITY PARTNER</div><h2>FRIDAY is ready</h2></div><span class="ready-tag"><i></i> STANDBY</span></div>
+              <button class="core-button" id="coreLaunch" aria-label="Open FRIDAY assistant"><span class="core-orbit orbit-one"></span><span class="core-orbit orbit-two"></span><span class="core-ring"></span><span class="core-center">F</span><span class="core-spark spark-one"></span><span class="core-spark spark-two"></span></button>
+              <p class="core-copy">Ask about your security, investigate a finding, or learn something new.</p>
+              <button class="button button-gold assistant-launch" data-page="assistant"><span>◉</span> Talk to FRIDAY</button>
+              <div class="core-caption">INTELLIGENCE. SECURITY. ABSOLUTE CONTROL.</div>
+            </article>
+          </div>
+
+          <div class="bottom-grid">
+            <article class="panel alerts-panel">
+              <div class="panel-heading"><div><div class="section-kicker">NEEDS YOUR ATTENTION</div><h2>Recent alerts <span class="count-chip" id="alertCount">04</span></h2></div><button class="text-button" data-page="threats">All alerts <span>→</span></button></div>
+              <div class="alerts-list" id="homeAlerts"></div>
+            </article>
+            <article class="panel activity-panel">
+              <div class="panel-heading"><div><div class="section-kicker">WORKSPACE ACTIVITY</div><h2>Activity timeline</h2></div><span class="live-label"><i></i> DEMO FEED</span></div>
+              <div class="timeline" id="activityTimeline"></div>
+            </article>
+          </div>
+          <footer class="page-footer"><span>FRIDAY SECURITY INTELLIGENCE</span><span>LOCAL DEMO · NO EXTERNAL SYSTEMS CONNECTED</span><span>v0.1.0</span></footer>
+        </section>
+
+        <section class="page" id="page-assistant">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> FRIDAY / CONVERSATION</div><h1>AI <em>Assistant.</em></h1><p>Your defensive security co-pilot. Answers are generated locally from built-in guidance; no AI provider is connected.</p></div><button class="button button-outline" id="clearChat">↺ New conversation</button></div>
+          <div class="assistant-layout">
+            <article class="panel chat-panel">
+              <div class="chat-header"><div class="assistant-avatar">F</div><div><strong>FRIDAY</strong><small><span class="status-dot"></span> Ready to assist</small></div><span class="demo-pill small">LOCAL GUIDANCE</span></div>
+              <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+              <div class="suggestion-row"><button class="suggestion" data-prompt="What is happening in my security centre?">Security briefing</button><button class="suggestion" data-prompt="Explain the high priority alerts">Explain my alerts</button><button class="suggestion" data-prompt="Give me a security report">Security report</button></div>
+              <form class="chat-compose" id="chatForm"><button type="button" class="icon-button voice-button" id="voiceButton" aria-label="Start voice input" title="Voice input">♩</button><input id="chatInput" autocomplete="off" placeholder="Ask FRIDAY about defensive security…" aria-label="Message FRIDAY" /><button class="send-button" aria-label="Send message">↑</button></form>
+              <div class="chat-privacy">Your messages stay in this browser session. <button id="memoryToggle" class="privacy-toggle">Memory off</button></div>
+            </article>
+            <aside class="assistant-side">
+              <article class="panel voice-panel"><div class="section-kicker">VOICE INTERFACE</div><h3>Speak naturally.</h3><div class="voice-visual" id="voiceVisual"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="voice-state" id="voiceState">VOICE STANDBY</div><button class="button button-outline full-width" id="voiceToggle"><span>♩</span> Start listening</button><p class="tiny-note">Speech recognition depends on browser support and may use your browser's speech service.</p></article>
+              <article class="panel quick-panel"><div class="section-kicker">QUICK ACTIONS</div><button class="quick-action" data-page="threats"><span>⌁</span> Review active alerts <i>→</i></button><button class="quick-action" data-page="investigator"><span>⌕</span> Investigate a finding <i>→</i></button><button class="quick-action" data-page="reports"><span>▤</span> Generate a report <i>→</i></button></article>
+              <article class="safety-note"><span>◇</span><p><strong>Defensive by design.</strong> FRIDAY provides authorized, safety-focused guidance. It does not scan or change external systems.</p></article>
+            </aside>
+          </div>
+        </section>
+
+        <section class="page" id="page-threats">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> DETECT / TRIAGE / RESPOND</div><h1>Threat <em>detection.</em></h1><p>Review illustrative events and practice a defensive triage workflow.</p></div><button class="button button-gold" id="runAssessment"><span>⟳</span> Run demo assessment</button></div>
+          <div class="notice-bar"><span class="notice-icon">i</span><span>These sample alerts are <strong>simulated demo events</strong>, not detections from your devices or accounts.</span><span class="notice-action static-label">NO LIVE FEED</span></div>
+          <div class="filter-row"><div class="search-field"><span>⌕</span><input id="alertSearch" placeholder="Search alerts, assets, or categories…" aria-label="Search alerts" /></div><select id="severityFilter" aria-label="Filter by severity"><option value="all">All severities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select><select id="statusFilter" aria-label="Filter by status"><option value="all">All statuses</option><option value="new">New</option><option value="investigating">Investigating</option><option value="resolved">Resolved</option></select><span class="results-label" id="alertResults"></span></div>
+          <article class="panel table-panel"><div class="table-scroll"><table><thead><tr><th>EVENT</th><th>CATEGORY</th><th>SEVERITY</th><th>ASSET</th><th>DETECTED</th><th>STATUS</th><th></th></tr></thead><tbody id="alertTable"></tbody></table></div></article>
+          <div class="section-footnote"><span>ⓘ</span> Demo dataset only · No actual log sources, endpoints, or threat feeds are connected.</div>
+        </section>
+
+        <section class="page" id="page-monitor">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> WORKSPACE / TELEMETRY</div><h1>Security <em>monitor.</em></h1><p>Explore the sample event stream. Monitoring here is a local interface simulation only.</p></div><button class="button button-outline" id="monitorToggle">◉ Activate demo monitoring</button></div>
+          <div class="notice-bar"><span class="notice-icon">i</span><span>FRIDAY is <strong>not connected to a device agent or SIEM</strong>. Activating demo monitoring only animates sample activity in this page.</span></div>
+          <div class="metric-grid compact-metrics"><article class="metric-card"><div class="metric-top"><span>EVENTS / 24H</span><span class="metric-icon gold">⌁</span></div><div class="metric-value">1,284</div><div class="metric-foot"><span>Sample telemetry</span></div></article><article class="metric-card"><div class="metric-top"><span>IDENTITIES</span><span class="metric-icon blue">◉</span></div><div class="metric-value">12</div><div class="metric-foot"><span>Illustrative inventory</span></div></article><article class="metric-card"><div class="metric-top"><span>ENDPOINTS</span><span class="metric-icon purple">▣</span></div><div class="metric-value">08</div><div class="metric-foot"><span>No agents installed</span></div></article><article class="metric-card"><div class="metric-top"><span>DATA SOURCES</span><span class="metric-icon orange">⌁</span></div><div class="metric-value">0<span class="metric-denom"> connected</span></div><div class="metric-foot"><span>Connect in Settings</span></div></article></div>
+          <article class="panel stream-panel"><div class="panel-heading"><div><div class="section-kicker">EVENT STREAM</div><h2>Recent security activity</h2></div><span class="demo-pill"><span></span> SAMPLE EVENTS</span></div><div class="stream-list" id="monitorStream"></div></article>
+        </section>
+
+        <section class="page" id="page-investigator">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> ANALYZE / UNDERSTAND / DEFEND</div><h1>AI <em>investigator.</em></h1><p>Analyze text and supported log files locally in your browser. Nothing is uploaded.</p></div></div>
+          <div class="investigator-grid">
+            <article class="panel analyzer-panel"><div class="panel-heading"><div><div class="section-kicker">TEXT / EMAIL / URL ANALYSIS</div><h2>Inspect a suspicious item</h2></div><span class="local-tag">LOCAL ANALYSIS</span></div><div class="tabs"><button class="tab active" data-tab="message">Message</button><button class="tab" data-tab="url">URL</button><button class="tab" data-tab="log">Log file</button></div>
+              <div class="analyzer-tab active" id="tab-message"><label for="messageInput">Paste a suspicious email or message</label><textarea id="messageInput" placeholder="Paste message content here. Avoid including passwords, tokens, or sensitive personal information."></textarea><div class="form-actions"><span class="tiny-note">Analyzed locally · Do not paste secrets</span><button class="button button-gold" id="analyzeMessage">Analyze message <span>→</span></button></div></div>
+              <div class="analyzer-tab" id="tab-url"><label for="urlInput">Enter a URL to inspect (not opened or fetched)</label><div class="url-input-wrap"><span>↗</span><input id="urlInput" placeholder="https://example.com/path" autocomplete="off" /></div><p class="tiny-note">FRIDAY only examines the URL string. It will not visit, resolve, or submit it to a third party.</p><div class="form-actions"><span></span><button class="button button-gold" id="analyzeUrl">Inspect URL <span>→</span></button></div></div>
+              <div class="analyzer-tab" id="tab-log"><label for="logFile">Upload a text-based security log (.log, .txt, .csv, .json; max 2 MB)</label><div class="upload-zone" id="uploadZone"><input type="file" id="logFile" accept=".log,.txt,.csv,.json,text/plain,application/json,text/csv" hidden /><span class="upload-icon">⇧</span><strong>Drop a file here or <button type="button" id="browseFile">browse</button></strong><small>Processed locally in your browser · max 2 MB</small></div><div class="file-result" id="fileResult"></div><div class="form-actions"><span class="tiny-note">No files leave this device</span><button class="button button-gold" id="analyzeLog" disabled>Analyze log <span>→</span></button></div></div>
+            </article>
+            <article class="panel findings-panel"><div class="section-kicker">ANALYSIS FINDINGS</div><div id="analysisResult" class="empty-analysis"><div class="empty-icon">⌕</div><h3>Ready when you are.</h3><p>Choose an item to analyze. FRIDAY will show evidence, an assessment, and practical defensive next steps.</p></div></article>
+          </div>
+          <div class="section-footnote"><span>◇</span> This heuristic analysis is not a malware scanner, reputation service, or substitute for professional incident response.</div>
+        </section>
+
+        <section class="page" id="page-network">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> CONNECTIVITY / EXPOSURE</div><h1>Network <em>security.</em></h1><p>A conceptual view of a sample environment. No network discovery or probing is performed.</p></div><span class="demo-pill"><span></span> SIMULATED TOPOLOGY</span></div>
+          <div class="notice-bar"><span class="notice-icon">i</span><span>Network nodes below are illustrative. FRIDAY does not scan networks or contact the listed sample IPs.</span></div>
+          <div class="network-layout"><article class="panel network-map-panel"><div class="panel-heading"><div><div class="section-kicker">LOCAL ENVIRONMENT MAP</div><h2>Asset relationships</h2></div><span class="local-tag">SAMPLE TOPOLOGY</span></div><div class="network-canvas"><svg viewBox="0 0 760 420" class="network-lines" aria-hidden="true"><line x1="380" y1="210" x2="190" y2="100"/><line x1="380" y1="210" x2="570" y2="100"/><line x1="380" y1="210" x2="180" y2="320"/><line x1="380" y1="210" x2="580" y2="320"/><line x1="190" y1="100" x2="82" y2="210"/><line x1="570" y1="100" x2="680" y2="210"/><line x1="180" y1="320" x2="82" y2="210"/><line x1="580" y1="320" x2="680" y2="210"/></svg><div class="network-node central-node"><span>F</span><strong>LOCAL GATEWAY</strong><small>192.168.1.1 · SAMPLE</small></div><div class="network-node node-one"><span>▣</span><strong>WORKSTATION</strong><small>192.168.1.12</small><i class="node-status good"></i></div><div class="network-node node-two"><span>▤</span><strong>NAS STORAGE</strong><small>192.168.1.18</small><i class="node-status warn"></i></div><div class="network-node node-three"><span>▣</span><strong>LAPTOP</strong><small>192.168.1.22</small><i class="node-status good"></i></div><div class="network-node node-four"><span>◉</span><strong>SMART HUB</strong><small>192.168.1.31</small><i class="node-status good"></i></div><div class="network-node node-five"><span>⌁</span><strong>ROUTER</strong><small>192.168.1.254</small><i class="node-status good"></i></div><div class="network-node node-six"><span>▣</span><strong>GUEST DEVICE</strong><small>192.168.1.43</small><i class="node-status warn"></i></div></div><div class="network-legend"><span><i class="legend-dot green"></i> Sample healthy</span><span><i class="legend-dot amber"></i> Review suggested</span><span><i class="legend-line"></i> Illustrative connection</span></div></article><article class="panel network-side"><div class="section-kicker">NETWORK CHECKLIST</div><h2>Good security starts here.</h2><div class="check-list"><div><span class="check-icon good">✓</span><p><strong>Router firmware</strong><small>Check vendor support page for updates</small></p><span class="check-status">VERIFY</span></div><div><span class="check-icon warn">!</span><p><strong>Guest network</strong><small>Use a separate network for visitors and IoT</small></p><span class="check-status warn-text">REVIEW</span></div><div><span class="check-icon good">✓</span><p><strong>Wi-Fi encryption</strong><small>Prefer WPA3 or WPA2-AES</small></p><span class="check-status">VERIFY</span></div><div><span class="check-icon warn">!</span><p><strong>Remote admin</strong><small>Disable if not explicitly needed</small></p><span class="check-status warn-text">REVIEW</span></div></div><p class="tiny-note">Checklist items are recommendations, not measured configuration states.</p></article></div>
+        </section>
+
+        <section class="page" id="page-vulnerabilities">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> CONFIGURATION / PATCHING</div><h1>Vulnerability <em>scanner.</em></h1><p>Review a sample checklist and learn what to verify on systems you own.</p></div><button class="button button-gold" id="runVulnReview">Run sample review <span>→</span></button></div>
+          <div class="notice-bar"><span class="notice-icon">i</span><span><strong>No systems are scanned.</strong> These are generic sample recommendations, not findings from a vulnerability scan or CVE feed.</span></div>
+          <div class="vuln-summary"><article class="metric-card"><div class="metric-top"><span>CRITICAL FINDINGS</span><span class="metric-icon red">⬡</span></div><div class="metric-value">00</div><div class="metric-foot">No live scan performed</div></article><article class="metric-card"><div class="metric-top"><span>RECOMMENDATIONS</span><span class="metric-icon orange">⌁</span></div><div class="metric-value">03</div><div class="metric-foot">Generic baseline checks</div></article><article class="metric-card"><div class="metric-top"><span>LAST REVIEW</span><span class="metric-icon blue">◷</span></div><div class="metric-value">Never</div><div class="metric-foot">Run sample review for guidance</div></article></div>
+          <article class="panel recommendations-panel"><div class="panel-heading"><div><div class="section-kicker">DEFENSIVE BASELINE</div><h2>Recommended checks</h2></div></div><div class="recommendation-list" id="recommendationList"></div></article>
+        </section>
+
+        <section class="page" id="page-response">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> PREPARE / CONTAIN / RECOVER</div><h1>Incident <em>response.</em></h1><p>Plan a safe, human-led response. FRIDAY will never change a system for you.</p></div></div>
+          <div class="notice-bar"><span class="notice-icon">◇</span><span>Response actions in this demo only update the local interface. Always get authorization and confirm impact before acting on real systems.</span></div>
+          <div class="response-grid"><article class="panel"><div class="section-kicker">RESPONSE PLAYBOOK</div><h2>First steps for a suspected incident</h2><div class="playbook" id="playbook"></div><button class="button button-gold" id="createIncidentPlan">Create incident plan</button></article><article class="panel action-panel"><div class="section-kicker">PERMISSION-BASED ACTIONS</div><h2>Actions need your approval.</h2><p class="muted-paragraph">FRIDAY can help you plan, but no external action is connected or enabled.</p><button class="response-action" data-action="notify"><span class="action-icon">♧</span><span><strong>Prepare an alert notification</strong><small>Draft a notification for your review</small></span><i>→</i></button><button class="response-action" data-action="account"><span class="action-icon">◉</span><span><strong>Account protection checklist</strong><small>Review secure account recovery steps</small></span><i>→</i></button><button class="response-action" data-action="contain"><span class="action-icon">⊘</span><span><strong>Containment guidance</strong><small>Plan safe, authorized containment</small></span><i>→</i></button><div class="authorization-note">🔒 &nbsp; No destructive action is ever performed automatically.</div></article></div>
+        </section>
+
+        <section class="page" id="page-lab">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> LEARN / PRACTICE / DEFEND</div><h1>Cyber <em>lab.</em></h1><p>Build practical security skills with safe, defensive learning modules.</p></div><span class="local-tag">LEARNING MODE</span></div>
+          <div class="notice-bar"><span class="notice-icon">◇</span><span>Practice only in isolated, authorized environments. Modules focus on fundamentals, analysis, and defensive testing.</span></div>
+          <div class="course-grid" id="courseGrid"></div>
+        </section>
+
+        <section class="page" id="page-reports">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> SUMMARY / EVIDENCE / ACTIONS</div><h1>Security <em>reports.</em></h1><p>Generate and download a local summary of the illustrative workspace.</p></div><button class="button button-gold" id="downloadReport"><span>↓</span> Download report</button></div>
+          <div class="notice-bar"><span class="notice-icon">i</span><span>Reports contain demo data and browser-local analysis only. No live security integrations are configured.</span></div>
+          <div class="report-layout"><article class="panel report-preview"><div class="report-top"><span class="report-mark">F</span><span class="local-tag">DEMO REPORT</span></div><div class="eyebrow">FRIDAY SECURITY BRIEFING · <span id="reportDate"></span></div><h2>Workspace security overview</h2><p class="muted-paragraph">A snapshot of the sample environment, active illustrative events, and practical actions to improve defensive posture.</p><div class="report-score"><strong>72</strong><span>/100</span><small>Illustrative security posture</small></div><h3>Key observations</h3><ul><li>Four sample alerts are available for triage; two are marked high severity.</li><li>There are no connected data sources, endpoints, or live monitoring agents.</li><li>Review account MFA, router firmware, and backup recovery readiness.</li></ul><div class="report-disclaimer">This is an illustrative demonstration, not an assessment of your actual devices or accounts.</div><button class="button button-gold" id="downloadReportInline">Export as text report <span>↓</span></button></article><aside class="report-side"><article class="panel"><div class="section-kicker">REPORT CONTENTS</div><div class="report-contents"><span>01</span> Executive summary<span>02</span> Sample alert overview<span>03</span> Defensive recommendations<span>04</span> Integration status</div></article><article class="panel"><div class="section-kicker">INTEGRATION STATUS</div><div class="integration-status"><span class="status-dot offline"></span><div><strong>No sources connected</strong><small>Connect a SIEM or security provider in Settings.</small></div></div></article></aside></div>
+        </section>
+
+        <section class="page" id="page-settings">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> CONTROL / CONNECT / PROTECT</div><h1>FRIDAY <em>settings.</em></h1><p>Manage local preferences and review integration requirements.</p></div><span class="local-tag">BROWSER-LOCAL</span></div>
+          <div class="settings-grid"><article class="panel settings-panel"><div class="section-kicker">PREFERENCES</div><h2>Assistant preferences</h2><div class="setting-row"><div><strong>Voice output</strong><small>Read assistant responses aloud using your browser.</small></div><label class="switch"><input type="checkbox" id="voiceSetting" checked /><span></span></label></div><div class="setting-row"><div><strong>Voice selection</strong><small>Available voices depend on your operating system and browser.</small></div><select id="voiceSelect" class="settings-select"><option value="">System default</option></select></div><div class="setting-row"><div><strong>Remember conversation</strong><small>Save conversation in this browser. Off by default.</small></div><label class="switch"><input type="checkbox" id="memorySetting" /><span></span></label></div><div class="setting-row"><div><strong>Reduced motion</strong><small>Reduce decorative interface animations.</small></div><label class="switch"><input type="checkbox" id="motionSetting" /><span></span></label></div><button class="button button-gold" id="saveSettings">Save preferences</button></article><article class="panel integration-panel"><div class="section-kicker">DATA SOURCES & INTEGRATIONS</div><h2>Connect your security stack.</h2><p class="muted-paragraph">Live detection, threat intelligence, authentication, and cloud storage are not configured in this demo. A production deployment needs a secure backend and credentials stored server-side.</p><div class="integration-row"><span class="integration-logo">S</span><div><strong>SIEM / event provider</strong><small>Microsoft Sentinel · Splunk · Elastic</small></div><span class="coming-soon">NOT CONNECTED</span></div><div class="integration-row"><span class="integration-logo">T</span><div><strong>Threat intelligence</strong><small>VirusTotal · URLhaus · MISP</small></div><span class="coming-soon">NOT CONNECTED</span></div><div class="integration-row"><span class="integration-logo">AI</span><div><strong>AI model provider</strong><small>Server-side API proxy required</small></div><span class="coming-soon">NOT CONNECTED</span></div><div class="integration-row"><span class="integration-logo">ID</span><div><strong>Authentication & roles</strong><small>Production identity provider required</small></div><span class="coming-soon">NOT CONFIGURED</span></div></article></div>
+          <article class="panel privacy-panel"><div><span class="privacy-icon">◇</span><div><strong>Privacy & safety</strong><p>Analysis stays in your browser. Uploaded files are processed locally and discarded when you leave this page. FRIDAY does not contact URLs, scan hosts, or execute uploaded files.</p></div></div><button class="text-button" id="clearLocalData">Clear local data <span>→</span></button></article>
+        </section>
+      </main>
+      <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+      <div class="modal-backdrop" id="modalBackdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="icon-button modal-close" id="modalClose" aria-label="Close dialog">×</button><div class="section-kicker" id="modalKicker">ALERT DETAILS</div><h2 id="modalTitle"></h2><div id="modalContent"></div><div class="modal-actions" id="modalActions"></div></section></div>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>
