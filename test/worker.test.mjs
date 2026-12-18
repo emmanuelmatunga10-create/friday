@@ -15,7 +15,7 @@ function env(overrides = {}) {
 }
 
 function chatRequest(messages, options = {}) {
-  return new Request("https://friday-ai-backend.example.workers.dev/chat", {
+  return new Request("https://fridayai.example.workers.dev/api/chat", {
     method: "POST",
     headers: {
       Origin: origin,
@@ -44,6 +44,29 @@ test("rejects requests from origins other than the configured Pages origin", asy
     headers: { Origin: "https://attacker.example" },
   }), env());
   assert.equal(response.status, 403);
+});
+
+test("CORS preflight allows only the configured GitHub Pages origin", async () => {
+  const allowed = await worker.fetch(new Request("https://worker.test/api/chat", {
+    method: "OPTIONS",
+    headers: {
+      Origin: origin,
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "content-type",
+    },
+  }), env());
+  assert.equal(allowed.status, 204);
+  assert.equal(allowed.headers.get("Access-Control-Allow-Origin"), origin);
+
+  const denied = await worker.fetch(new Request("https://worker.test/api/chat", {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://attacker.example",
+      "Access-Control-Request-Method": "POST",
+    },
+  }), env());
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.get("Access-Control-Allow-Origin"), null);
 });
 
 test("validates messages and applies the per-IP limiter before contacting Gemini", async (t) => {
@@ -75,7 +98,7 @@ test("validates messages and applies the per-IP limiter before contacting Gemini
   assert.equal(upstreamCalled, false);
 });
 
-test("returns only a successful Gemini text response and keeps the key out of the URL", async (t) => {
+test("returns the reply contract and keeps the key out of the URL", async (t) => {
   const originalFetch = globalThis.fetch;
   let upstreamRequest;
   globalThis.fetch = async (url, options) => {
@@ -93,8 +116,7 @@ test("returns only a successful Gemini text response and keeps the key out of th
   ]), env());
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
-    text: "A real Gemini answer.",
-    source: "google-gemini",
+    reply: "A real Gemini answer.",
   });
   assert.equal(upstreamRequest.options.headers["x-goog-api-key"], "test-secret");
   assert.equal(upstreamRequest.url.includes("test-secret"), false);

@@ -137,7 +137,7 @@ async function handleChat(request, env, origin) {
     .join("")
     .trim();
   if (!text) return errorResponse("The AI provider did not return a text response.", 502, origin);
-  return jsonResponse({ text, source: "google-gemini" }, 200, origin);
+  return jsonResponse({ reply: text }, 200, origin);
 }
 
 export default {
@@ -158,7 +158,7 @@ export default {
         modelConfigured: Boolean(env.GEMINI_API_KEY),
       }, 200, origin);
     }
-    if (request.method !== "POST" || url.pathname !== "/chat") {
+    if (request.method !== "POST" || url.pathname !== "/api/chat") {
       return errorResponse("Route not found.", 404, origin);
     }
     return handleChat(request, env, origin);

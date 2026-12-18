@@ -10,37 +10,31 @@
 
   const configuredApiUrl = window.FRIDAY_CONFIG?.apiUrl?.trim() || "";
   const AI_SERVICE = {
-    endpoint: configuredApiUrl.replace(/\/+$/, ""),
+    endpoint: configuredApiUrl,
     setEndpoint(endpoint) {
-      this.endpoint = endpoint.replace(/\/+$/, "");
-    },
-    async checkHealth() {
-      if (!this.endpoint) return { configured: false };
-      const response = await fetch(`${this.endpoint}/health`, {
-        method: "GET",
-        credentials: "omit",
-      });
-      if (!response.ok) throw new Error(`AI backend returned ${response.status}`);
-      const data = await response.json();
-      return { configured: true, modelConfigured: data.modelConfigured === true };
+      this.endpoint = endpoint;
     },
     async send(messages) {
       if (!this.endpoint) {
-        await new Promise((resolve) => window.setTimeout(resolve, 420));
-        const prompt = messages[messages.length - 1]?.content || "";
-        return { text: localAssistantAnswer(prompt), source: "local-demo" };
+        throw new Error("The AI backend endpoint is not configured.");
       }
-      const response = await fetch(`${this.endpoint}/chat`, {
+      const response = await fetch(this.endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "omit",
         body: JSON.stringify({ messages }),
       });
-      if (!response.ok) throw new Error(`AI service returned ${response.status}`);
-      const data = await response.json();
-      if (!data?.text) throw new Error("The AI service returned an invalid response.");
-      if (data.source !== "google-gemini") throw new Error("The backend did not confirm a Gemini response.");
-      return { text: String(data.text), source: data.source };
+      if (!response.ok) throw new Error(`Backend returned HTTP ${response.status}.`);
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error("Backend returned invalid JSON.");
+      }
+      if (typeof data?.reply !== "string" || !data.reply.trim()) {
+        throw new Error("Backend response is missing a reply.");
+      }
+      return data.reply.trim();
     },
   };
 
@@ -110,7 +104,7 @@
   let conversationHistory = [];
   let chatPending = false;
   let chatGeneration = 0;
-  let geminiVerified = false;
+  let backendResponded = false;
   let sampleStreamTimer = null;
 
   function readStored(key, fallback) {
@@ -144,14 +138,14 @@
     $("#chatForm .send-button").disabled = false;
     $("#chatForm .send-button").removeAttribute("aria-busy");
     $("#chatStatus").textContent = "";
-    $("#chatConnectionStatus").textContent = geminiVerified
-      ? "GOOGLE GEMINI · CONNECTED"
+    $("#chatConnectionStatus").textContent = backendResponded
+      ? "AI BACKEND · CONNECTED"
       : AI_SERVICE.endpoint
-        ? "GEMINI BACKEND · MODEL NOT VERIFIED"
-        : "LOCAL DEMO · NO AI PROVIDER";
+        ? "AI BACKEND · ENDPOINT CONFIGURED"
+        : "AI BACKEND · NOT CONFIGURED";
   }
 
-  function setGeminiIntegrationStatus(status) {
+  function setBackendIntegrationStatus(status) {
     const element = $("#aiIntegrationStatus");
     if (element) element.textContent = status;
   }
@@ -167,34 +161,22 @@
     }
     const localHost = ["localhost", "127.0.0.1"].includes(url.hostname);
     if ((url.protocol !== "https:" && !(localHost && url.protocol === "http:")) ||
-        url.username || url.password || url.search || url.hash || url.pathname !== "/") {
-      throw new Error("Use a backend origin such as https://your-worker.workers.dev.");
+        url.username || url.password || url.search || url.hash || url.pathname !== "/api/chat") {
+      throw new Error("Use the HTTPS chat endpoint ending in /api/chat.");
     }
-    return url.origin;
+    return url.href;
   }
 
-  async function checkAIBackend() {
+  function updateBackendStatus() {
     if (!AI_SERVICE.endpoint) {
-      geminiVerified = false;
-      $("#chatConnectionStatus").textContent = "LOCAL DEMO · NO AI PROVIDER";
-      setGeminiIntegrationStatus("NOT CONFIGURED");
+      backendResponded = false;
+      $("#chatConnectionStatus").textContent = "AI BACKEND · NOT CONFIGURED";
+      setBackendIntegrationStatus("NOT CONFIGURED");
       return;
     }
-    geminiVerified = false;
-    $("#chatConnectionStatus").textContent = "CHECKING GEMINI BACKEND…";
-    setGeminiIntegrationStatus("CHECKING BACKEND");
-    try {
-      const health = await AI_SERVICE.checkHealth();
-      $("#chatConnectionStatus").textContent = health.modelConfigured
-        ? "BACKEND READY · MODEL NOT VERIFIED"
-        : "BACKEND READY · KEY MISSING";
-      setGeminiIntegrationStatus(health.modelConfigured
-        ? "MODEL NOT VERIFIED"
-        : "API KEY MISSING");
-    } catch {
-      $("#chatConnectionStatus").textContent = "GEMINI BACKEND · UNAVAILABLE";
-      setGeminiIntegrationStatus("BACKEND UNAVAILABLE");
-    }
+    backendResponded = false;
+    $("#chatConnectionStatus").textContent = "AI BACKEND · ENDPOINT CONFIGURED";
+    setBackendIntegrationStatus("WAITING FOR FIRST REPLY");
   }
 
   function updateLusakaGreeting() {
@@ -351,22 +333,6 @@
     }
   }
 
-  function localAssistantAnswer(prompt) {
-    const q = prompt.toLowerCase();
-    if (/alert|threat|security centre|security center|what is happening|briefing/.test(q)) {
-      const active = alerts.filter((item) => stateFor(item) !== "resolved");
-      return `Here’s the sample security briefing: ${active.length} illustrative alerts remain open, including ${active.filter((item) => item.severity === "high").length} high-severity items. The most urgent sample item is “${active[0]?.title || "No open alerts"}.” These are demo events only; no live security feeds are connected.`;
-    }
-    if (/report|summary/.test(q)) return "I can prepare a local text report of the current demo workspace, including sample alerts and defensive recommendations. Open Security Reports and choose “Download report.” It will be labeled as demo data.";
-    if (/scan|assessment|monitor/.test(q)) return "I can run a demo assessment that adds one clearly labeled sample event, or show the sample monitor stream. I cannot scan devices or networks from this browser. Use Threat Detection → Run demo assessment to try the local workflow.";
-    if (/vulnerab|patch|cve/.test(q)) return "No vulnerability scanner or CVE feed is connected. For systems you own, review vendor security advisories, inventory installed versions, and apply supported updates after checking backups and compatibility. The Vulnerability Scanner section contains generic checks, not detected findings.";
-    if (/email|phish|message|suspicious/.test(q)) return "I can help review a message locally. Open AI Investigator → Message, paste the text without passwords or sensitive data, and select Analyze. I’ll look for common warning signs; I won’t open links or contact external services.";
-    if (/password|account|mfa|multi.factor/.test(q)) return "Use a unique, long password for every account, stored in a reputable password manager. Enable MFA—prefer passkeys or an authenticator app where supported—and review recovery methods and active sessions. Never share a one-time code with someone who contacted you.";
-    if (/learn|teach|course|lab|ethical/.test(q)) return "Cyber Lab has short, defensive learning modules for fundamentals, networking, Linux hardening, phishing investigation, forensics, and more. Practice only in systems you own or have explicit authorization to use.";
-    if (/url|link/.test(q)) return "You can inspect a URL string in AI Investigator → URL. FRIDAY will parse it locally but will not visit it, resolve it, or send it to a reputation service. Treat any heuristic result as a clue, not proof.";
-    return "I’m the local FRIDAY demo assistant, not a connected AI model. I can explain the sample alerts, give defensive security guidance, help inspect text or URLs locally, and guide you through the learning modules. No external systems or AI provider are connected.";
-  }
-
   async function submitPrompt(value) {
     const prompt = value.trim();
     const input = $("#chatInput");
@@ -386,58 +352,46 @@
     chatPending = true;
     sendButton.disabled = true;
     sendButton.setAttribute("aria-busy", "true");
-    $("#chatStatus").textContent = "Preparing a response…";
-    $("#chatConnectionStatus").textContent = AI_SERVICE.endpoint
-      ? "GEMINI · WAITING FOR RESPONSE"
-      : "LOCAL DEMO · PROCESSING";
+    $("#chatStatus").textContent = "Sending your message to FRIDAY’s AI backend…";
+    $("#chatConnectionStatus").textContent = "AI BACKEND · WAITING FOR REPLY";
     renderChatMessage("user", prompt);
     conversationHistory.push({ role: "user", content: prompt });
     input.value = "";
 
     try {
-      const response = await AI_SERVICE.send(conversationHistory);
+      const requestMessages = conversationHistory.slice(-20);
+      while (requestMessages[0]?.role !== "user") requestMessages.shift();
+      const reply = await AI_SERVICE.send(requestMessages);
       if (generation !== chatGeneration) return;
-      renderChatMessage("assistant", response.text);
-      conversationHistory.push({ role: "assistant", content: response.text });
-      $("#chatStatus").textContent =
-        response.source === "local-demo"
-          ? "Response generated locally by FRIDAY demo logic."
-          : "Response received from Google Gemini.";
-      $("#chatConnectionStatus").textContent =
-        response.source === "local-demo"
-          ? "LOCAL DEMO · NO AI PROVIDER"
-          : "GOOGLE GEMINI · CONNECTED";
-      if (response.source === "google-gemini") {
-        geminiVerified = true;
-        setGeminiIntegrationStatus("CONNECTED · VERIFIED");
-      }
+      renderChatMessage("assistant", reply);
+      conversationHistory.push({ role: "assistant", content: reply });
+      backendResponded = true;
+      $("#chatStatus").textContent = "Reply received from the AI backend.";
+      $("#chatConnectionStatus").textContent = "AI BACKEND · CONNECTED";
+      setBackendIntegrationStatus("CONNECTED · RESPONSE VERIFIED");
       $("#voiceState").textContent = speaking ? "SPEAKING" : "VOICE STANDBY";
-      if ($("#voiceSetting").checked) speak(response.text);
+      if ($("#voiceSetting").checked) speak(reply);
       else $("#voiceVisual").classList.remove("active");
     } catch (error) {
       if (generation !== chatGeneration) return;
-      const message = "FRIDAY could not get a response from the AI service. Please try again. No response was generated.";
-      renderChatMessage("assistant", message);
-      $("#chatStatus").textContent = "Error: AI service unavailable.";
-      $("#chatConnectionStatus").textContent = AI_SERVICE.endpoint
-        ? "GEMINI · UNAVAILABLE"
-        : "LOCAL DEMO · UNAVAILABLE";
-      if (AI_SERVICE.endpoint) {
-        geminiVerified = false;
-        setGeminiIntegrationStatus("UNAVAILABLE");
-      }
+      const detail = error instanceof Error ? error.message : "Network request failed.";
+      $("#chatStatus").textContent = `Request failed: ${detail}`;
+      $("#chatConnectionStatus").textContent = "AI BACKEND · ERROR";
+      setBackendIntegrationStatus("REQUEST FAILED");
       $("#voiceState").textContent = "VOICE STANDBY";
       $("#voiceVisual").classList.remove("active");
-      showToast("AI service error. No response was generated.");
+      showToast(`FRIDAY could not get a reply: ${detail}`);
       console.error("FRIDAY chat error:", error);
     } finally {
       if (generation === chatGeneration) {
         chatPending = false;
         sendButton.disabled = false;
         sendButton.removeAttribute("aria-busy");
-        window.setTimeout(() => {
-          if (!chatPending) $("#chatStatus").textContent = "";
-        }, 3200);
+        if (!$("#chatStatus").textContent.startsWith("Request failed:")) {
+          window.setTimeout(() => {
+            if (!chatPending) $("#chatStatus").textContent = "";
+          }, 3200);
+        }
       }
     }
   }
@@ -722,9 +676,11 @@
     $("#memorySetting").checked = Boolean(settings.memory);
     $("#memoryToggle").textContent = settings.memory ? "Memory on" : "Memory off";
     $("#motionSetting").checked = Boolean(settings.reducedMotion);
-    $("#aiBackendUrl").value = Object.prototype.hasOwnProperty.call(settings, "aiBackendUrl")
-      ? settings.aiBackendUrl
-      : AI_SERVICE.endpoint;
+    const savedEndpoint = settings.aiBackendUrl;
+    const hasChatPath = typeof savedEndpoint === "string" && (() => {
+      try { return new URL(savedEndpoint).pathname === "/api/chat"; } catch { return false; }
+    })();
+    $("#aiBackendUrl").value = hasChatPath ? savedEndpoint : AI_SERVICE.endpoint;
     AI_SERVICE.setEndpoint($("#aiBackendUrl").value);
     if (settings.voice) $("#voiceSelect").value = settings.voice;
     document.body.classList.toggle("reduced-motion", Boolean(settings.reducedMotion));
@@ -736,7 +692,7 @@
     if (settings.memory && savedMessages.length) {
       savedMessages.forEach((item) => renderChatMessage(item.role, item.text, false));
     } else {
-      renderChatMessage("assistant", "Hello, I’m FRIDAY. I can help you understand the sample alerts, review suspicious text safely, or share practical defensive guidance. This is a local demo assistant; no AI model or security feed is connected.", false);
+      renderChatMessage("assistant", "Hello, I’m FRIDAY. Send a message and I’ll ask the configured AI backend to help.", false);
     }
     updateVoiceList();
   }
@@ -894,12 +850,13 @@
       const settings = readStored(STORE.settings, {});
       settings.aiBackendUrl = aiBackendUrl;
       if (!writeStored(STORE.settings, settings)) return;
+      backendResponded = false;
       resetChatBusyState();
       AI_SERVICE.setEndpoint(aiBackendUrl);
-      checkAIBackend();
+      updateBackendStatus();
       showToast(aiBackendUrl
-        ? "Backend URL saved. Checking service configuration."
-        : "Backend URL cleared. FRIDAY will use labeled local demo guidance.");
+        ? "AI backend endpoint saved."
+        : "AI backend endpoint cleared. Chat requests will report an unavailable endpoint.");
     });
     $("#saveSettings").addEventListener("click", () => {
       let aiBackendUrl;
@@ -918,9 +875,10 @@
         aiBackendUrl,
       };
       if (!writeStored(STORE.settings, settings)) return;
+      backendResponded = false;
       resetChatBusyState();
       AI_SERVICE.setEndpoint(aiBackendUrl);
-      checkAIBackend();
+      updateBackendStatus();
       document.body.classList.toggle("reduced-motion", $("#motionSetting").checked);
       $("#memoryToggle").textContent = $("#memorySetting").checked ? "Memory on" : "Memory off";
       if ($("#memorySetting").checked) {
@@ -963,7 +921,7 @@
     renderCourses();
     installEvents();
     applySettings();
-    checkAIBackend();
+    updateBackendStatus();
     if ("speechSynthesis" in window) {
       window.speechSynthesis.addEventListener?.("voiceschanged", updateVoiceList);
       window.speechSynthesis.onvoiceschanged = updateVoiceList;
