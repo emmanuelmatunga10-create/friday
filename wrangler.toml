@@ -1,0 +1,12 @@
+name = "friday-ai-backend"
+main = "worker.mjs"
+compatibility_date = "2026-12-18"
+
+[vars]
+ALLOWED_ORIGIN = "https://emmanuelmatunga10-create.github.io"
+GEMINI_MODEL = "gemini-2.5-flash"
+
+[[ratelimits]]
+name = "CHAT_LIMITER"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
